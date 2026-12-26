@@ -46,3 +46,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs ch-hypothek-trag
 ## 已知限制與下一步
 - 各瑞士銀行（如 UBS、ZKB、Raiffeisen）實務上對高齡借款人或投資出租物件之成數與例外條款略有差異，本工具以標準自住住宅承作準則為基準。
 - 轉正（移除 `Beta` 標記）前需通過 5 角色黑盒假人驗貨（Persona QA）與實機 Safari / Chrome 安裝測試。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T21:49:02.823Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ch-hypothek-trag（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ch-hypothek-trag/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ch-hypothek-trag --sync --queue` 投遞至 `webApps` 待合批收錄。
