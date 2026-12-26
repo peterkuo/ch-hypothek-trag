@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="CH Mortgage Tragbarkeit — Swiss bank mortgage affordability calculator (min 20% equity, max 10% Pillar 2, 5% imputed interest, 1% maintenance, 15-year 2nd mortgage amortization <= 1/3 gross income).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CH Mortgage Tragbarkeit">
+  <meta property="og:description" content="Check Swiss mortgage affordability (Tragbarkeit), equity rules (20% total / 10% hard), and maximum affordable property price offline.">
+  <title>CH Mortgage Tragbarkeit</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">CH Mortgage Tragbarkeit</strong>
+          <span class="region-badge" data-text="regionBadge">CH · Switzerland</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Affordability ratio (Tragbarkeit)</span>
+        <span id="statusPill" class="status-pill" data-status="pass">Affordable (Pass)</span>
+      </div>
+      <div class="hero-metric">
+        <output id="ratioValue" dir="ltr">32.7%</output>
+        <span class="sub-metric" data-text="heroLimit">Bank limit ≤ 33.3% (1/3 gross income)</span>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <span class="muted" data-text="annualCostLabel">Imputed cost / yr</span>
+          <strong id="annualCostValue" class="num" dir="ltr">CHF 58'889</strong>
+          <small id="monthlyCostSub" class="muted num" dir="ltr">CHF 4'907 / mo</small>
+        </div>
+        <div class="stat-item">
+          <span class="muted" data-text="minIncomeLabel">Min. required gross income</span>
+          <strong id="minIncomeValue" class="num" dir="ltr">CHF 176'667</strong>
+          <small id="incomeGapSub" class="muted num" dir="ltr"></small>
+        </div>
+        <div class="stat-item">
+          <span class="muted" data-text="maxPriceLabel">Max. price for your finances</span>
+          <strong id="maxPriceValue" class="num accent-text" dir="ltr">CHF 1'000'000</strong>
+          <small id="maxPriceBottleneck" class="muted"></small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <label for="price" class="label" data-text="priceLabel">Purchase price (CHF)</label>
+        <div class="stepper">
+          <button id="priceDown" type="button" aria-label="-25,000">−25k</button>
+          <input id="price" type="number" inputmode="numeric" min="100000" max="20000000" step="10000" value="1000000">
+          <button id="priceUp" type="button" aria-label="+25,000">+25k</button>
+        </div>
+        <input id="priceRange" type="range" min="300000" max="3000000" step="25000" value="1000000" aria-label="Purchase price slider">
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="hardEquity" class="label" data-text="hardEquityLabel">Cash &amp; Pillar 3a (Hard equity)</label>
+          <div class="stepper">
+            <button id="hardDown" type="button" aria-label="-10,000">−10k</button>
+            <input id="hardEquity" type="number" inputmode="numeric" min="0" max="20000000" step="5000" value="120000">
+            <button id="hardUp" type="button" aria-label="+10,000">+10k</button>
+          </div>
+          <small id="hardHint" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="pillar2" class="label" data-text="pillar2Label">Pillar 2 / Pension fund (LPP/BVG)</label>
+          <div class="stepper">
+            <button id="pkDown" type="button" aria-label="-10,000">−10k</button>
+            <input id="pillar2" type="number" inputmode="numeric" min="0" max="20000000" step="5000" value="80000">
+            <button id="pkUp" type="button" aria-label="+10,000">+10k</button>
+          </div>
+          <small id="pkHint" class="muted num"></small>
+        </div>
+      </div>
+
+      <div id="equityBanner" class="equity-banner" data-ok="true"></div>
+
+      <div class="field">
+        <label for="income" class="label" data-text="incomeLabel">Gross annual household income (CHF)</label>
+        <div class="stepper">
+          <button id="incomeDown" type="button" aria-label="-5,000">−5k</button>
+          <input id="income" type="number" inputmode="numeric" min="20000" max="5000000" step="5000" value="180000">
+          <button id="incomeUp" type="button" aria-label="+5,000">+5k</button>
+        </div>
+        <input id="incomeRange" type="range" min="60000" max="500000" step="5000" value="180000" aria-label="Gross annual income slider">
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Financing Stack &amp; 33.3% Affordability Gauge</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-hard"></i><span data-text="legHard">Hard equity</span></span>
+          <span class="leg-item"><i class="swatch swatch-pk"></i><span data-text="legPk">Pillar 2</span></span>
+          <span class="leg-item"><i class="swatch swatch-first"></i><span data-text="legFirst">1st mortgage</span></span>
+          <span class="leg-item"><i class="swatch swatch-second"></i><span data-text="legSecond">2nd mortgage</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="tragSvg" viewBox="0 0 640 168" role="img" aria-label="Swiss mortgage financing and affordability gauge"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span id="bdMortgageLabel">Total mortgage (80.0% LTV)</span>
+          <strong id="bdMortgage" class="num" dir="ltr">CHF 800'000</strong>
+          <small id="bdMortgageSplit" class="muted num" dir="ltr"></small>
+        </div>
+        <div class="bd-cell">
+          <span id="bdInterestLabel">Imputed interest (5.0%)</span>
+          <strong id="bdInterest" class="num" dir="ltr">CHF 40'000</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdMaintenance">Maintenance (1.0% price)</span>
+          <strong id="bdMaintenance" class="num" dir="ltr">CHF 10'000</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bdAmortLabel">2nd amort. (15y linear)</span>
+          <strong id="bdAmort" class="num" dir="ltr">CHF 8'889</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="share" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+          <span data-text="share">Share result</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Underwriting Assumptions (2025–2026)</h3>
+      <span class="label" data-text="rateBasisLabel">Imputed interest rate</span>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-rate="0.05" data-text="rate50">5.0% (Swiss standard)</button>
+        <button type="button" class="rule-btn" data-rate="0.045" data-text="rate45">4.5% (Select lenders)</button>
+      </div>
+      <span class="label" data-text="amortBasisLabel">2nd mortgage amortization</span>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-amort="15" data-text="amort15">15 years (ASB max)</button>
+        <button type="button" class="rule-btn" data-amort="10" data-text="amort10">10 years (closer to age 65)</button>
+      </div>
+      <p data-text="rulesNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Privacy</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="ch-hypothek-trag.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ch-hypothek-trag&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
