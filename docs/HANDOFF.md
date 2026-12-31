@@ -5,7 +5,7 @@
 - **Slug / 預定 Repo**：`ch-hypothek-trag` / `peterkuo/ch-hypothek-trag`
 - **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 地區代碼：**`data-region="CH"`**（Switzerland）。
 - **語系政策**：產品內文 UI 支援 `de` + `en`（其餘首選語系依規範自動回退 `en`）；`tools/directory-names.json` 已填齊全部 18 語系簡短在地名稱並註明瑞士地區（CH）。
-- **目前版本**：**`v001 · Beta`**（`version.js` 為 `v001`，頁首純文字低調顯示 `v001 · Beta by TaiOne`）。
+- **目前版本**：**`v003 · Beta`**（`version.js` 為 `v003`，頁首純文字低調顯示 `v003 · Beta by TaiOne`）。
 
 ## 檔案分工、資料保存與離線單檔
 - `calc.js`：瑞士房貸負擔能力與可負擔上限價格試算純函式引擎（20% 最低總自備款、≥ 10% 非第二支柱現金／3a 硬自備款、5% 設算利率、1% 維護費、二順位房貸 15 年線性攤還至 2/3 LTV、總負擔 ≤ 1/3 毛收入）。
@@ -47,12 +47,28 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs ch-hypothek-trag
 - 各瑞士銀行（如 UBS、ZKB、Raiffeisen）實務上對高齡借款人或投資出租物件之成數與例外條款略有差異，本工具以標準自住住宅承作準則為基準。
 - 轉正（移除 `Beta` 標記）前需通過 5 角色黑盒假人驗貨（Persona QA）與實機 Safari / Chrome 安裝測試。
 
-## GitHub 發布紀錄（GH 發布員）
-- **發布時間**：2026-12-26T21:49:02.823Z
-- **GitHub 儲存庫**：https://github.com/peterkuo/ch-hypothek-trag（Public，分支 `main`）
-- **Pages 來源**：`main` 根目錄（`/`）
-- **正式網址**：https://peterkuo.github.io/ch-hypothek-trag/
-- **發布版號**：v001
-- **公關佇列**：已透過 `publish-app.mjs ch-hypothek-trag --sync --queue` 投遞至 `webApps` 待合批收錄。
-
-- 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+## 目前版本與 A 軌 `calculator-kit` 同位取代紀錄（2027-01-01）
+- **目前版本**：**`v003 · Beta`**（已整合未提交之 `CH-HYPOTHEK-TRAG-P1-001` 滑桿錨點修正與 `T3 phase9 v003` 靜態合規修正，並完成 A 軌 `calculator-kit` 12 步同位取代）。
+- **基準 SHA**：`origin/main` `69703dc` → `b68efae`（`LAW-SPEC.md` R0 雙核）→ 本次 `v003` 遷移提交。
+- **單一引擎架構**：根目錄新增 `calc-kit.js`、`calc-descriptor.js` 與 `tools/calculator-kit/*`、`tools/oracles/index.json`、`tools/batch-profile.json`、`tools/batch-probes.mjs`；`calc.js` 改為零重複公式之單一引擎薄轉接層，完整保留 `TragCalc` API、`LAW_META`（`region: CH`、`reviewDue: 2027-01-15`、`timeZone: Europe/Zurich`）與 `ch-hypothek-trag.state.v1` 儲存鍵。
+- **Parity Matrix（零功能閹割）**：
+  - `CH-01` 瑞士負擔能力核心（5%/4.5% 設算利率、1% 維護、15/10 年線性攤還、≤1/3 上限、33% 臨界）：`improved`（精確 `BigInt` 有理數，消除舊版 `Math.ceil(cost/(1/3))` 浮點多算 +1 CHF 共 106 組與 `costR2` 30 組誤差）。
+  - `CH-02` 雙層自備款門檻（≥20% 總額、≥10% 非 PK 硬自備款、PK > 10% 提醒）：`preserved`（精確整數比較，移除 `1e-9` 容差）。
+  - `CH-03` 最高可負擔房價與瓶頸（`income`/`hardEquity`/`totalEquity`）：`improved`（三區段閉式精確有理數解，消除舊版 48 步二分浮點少算 1k CHF 共 9 組誤差）。
+  - `CH-04`–`CH-06` 純 SVG 雙軌圖、`?` 利率／年期切換、`de`/`en`、`#language` 移入彈窗、`data-region="CH"`、18 語 `directory-names.json`、`R053` 主頁 `#share`、`R110` `#moreApps`、`#resetBtn`＋Undo Toast：`preserved`。
+  - `CH-07` `CH-HYPOTHEK-TRAG-P1-001` `syncAmountRange` 同時套用至 `#priceRange` 與 `#incomeRange`（Chrome 實測 `100000→125000→100000`、`25000→30000→25000` 無跳號）：`improved`。
+  - `CH-08` `LAW_META`＋`Europe/Zurich` `reviewDue`（`2027-01-15`）低調黃條提醒（R130/R196）＋模糊離焦範圍提示＋`#applyMaxBtn` 最高房價捷徑：`improved`。
+  - `CH-09` `rulesNote`（`de`/`en`）誠實區分 SBVg 2025-01-01 法定最低自律規範與銀行常用模型假設（FINMA Guidance 02/2025 示例，如新屋 ~0.8% 維護費），對齊 `law-evidence.mjs` 來源核查：`corrected`。
+  - `CH-10`–`CH-11` `ch-hypothek-trag.state.v1` 無損相容、`v1↔v2` 雙向回退演練、`sw.js`／`offline.html` 單檔重建同步：`preserved`。
+  - `CH-12` 桌機 `1280×800` 雙欄零捲軸對稱一屏（`scrollW=1280, scrollH=800`），手機 `390×844` 單行 `44px` 頁首、零溢位、11 鈕全 ≥ 44×44px：`improved`。
+- **驗收結果（全綠）**：
+  - `check-law-spec.mjs ch-hypothek-trag --require-r0-verified`：PASS（`R0-VERIFIED`）。
+  - `node tools/differential-test.mjs`：PASS（11 組獨立 Oracle 全吻合；2,500 組三方對拍 2,126 完全一致＋374 組已解釋舊版浮點修正、0 未決差異、200 組變形測試、無效輸入撤回與跨年規則檢查全過）。
+  - `node tools/migration-drill.mjs`：PASS（`v1→v2→編輯→回退 v1→v1 編輯→重升 v2` 無損往返，6/6 領域突變攔截）。
+  - `node --test tools/verify.mjs`：20/20 PASS。
+  - `node tools/verify-calc-app.mjs ch-hypothek-trag --require-law-spec --smoke`：PASS（11 Oracle、6 R230 probes、`stability-lint --strict` **0 error / 0 warn**、`stability-smoke` **8/8 gates**）。
+  - Chrome 實測截圖自評（評審團 2.1 標準）：**94 / 100**（0 P0 / 0 P1，桌機 `1280×800` 無捲軸、手機 `390×844` `hdrH=44px`、R203 最短路徑、`file://offline.html` 正常、0 console/page errors）。
+- **GitHub 發布紀錄（待本次提交後推送）**：
+  - 原 `v001` 發布：2026-12-26T21:49:02.823Z（`https://github.com/peterkuo/ch-hypothek-trag`，Pages：`https://peterkuo.github.io/ch-hypothek-trag/`）。
+  - `v002`：2026-12-27 R105/R154 防護。
+  - `v003`：2027-01-01 A 軌 `calculator-kit` 同位取代＋`CH-HYPOTHEK-TRAG-P1-001`＋`T3 phase9` 合規整合。

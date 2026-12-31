@@ -1,0 +1,596 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "ch-hypothek-trag",
+  "cases": [
+    {
+      "id": "CH-TRAG-LAW-CASE1-1M-100H-100PK",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ch-sba-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "LAW-SPEC-S2",
+        "LAW-SPEC-CASE1"
+      ],
+      "input": {
+        "price": "1000000.00",
+        "hardEquity": "100000.00",
+        "pillar2": "100000.00",
+        "grossIncome": "180000.00",
+        "imputedRateBps": "500",
+        "amortYears": "15"
+      },
+      "expected": {
+        "totalEquityMinor": "20000000",
+        "equityPass": true,
+        "mortgageMinor": "80000000",
+        "imputedInterestMinor": "4000000",
+        "maintenanceMinor": "1000000",
+        "amortizationMinor": "888889",
+        "annualCostsMinor": "5888889",
+        "affordabilityRatioBps": "3272",
+        "requiredGrossIncomeMinor": "17666667",
+        "requiredGrossIncomeChfMinor": "17666700",
+        "tragbar": true,
+        "statusCode": "pass",
+        "maxPriceMinor": "100000000",
+        "bottleneckCode": "hardEquity"
+      },
+      "derivation": [
+        "Total equity = 100,000 + 100,000 = CHF 200,000 (20.0% >= 20%, hard 10.0% >= 10%) -> equityPass = true.",
+        "Mortgage = 1,000,000 - 200,000 = CHF 800,000; 1st = 666,666.67, 2nd = 133,333.33.",
+        "Interest = 800,000 * 5% = 40,000.00; Maintenance = 1,000,000 * 1% = 10,000.00; Amort = 133,333.333... / 15 = 8,888.89.",
+        "Annual cost = 58,888.888... -> round2 HALF_UP = CHF 58,888.89 (5888889 Rappen).",
+        "Affordability = (58,888.888... / 180,000) * 100 = 32.7160...% -> 32.72% (3272 bps) <= 33.33% -> tragbar = true.",
+        "Min gross income = 3 * 58,888.888... = CHF 176,666.67 (CEIL whole CHF = 176,667.00)."
+      ]
+    },
+    {
+      "id": "CH-TRAG-LAW-CASE2-1M-350H-NO-AMORT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ch-sba-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "LAW-SPEC-CASE2"
+      ],
+      "input": {
+        "price": "1000000.00",
+        "hardEquity": "350000.00",
+        "pillar2": "0.00",
+        "grossIncome": "180000.00",
+        "imputedRateBps": "500",
+        "amortYears": "15"
+      },
+      "expected": {
+        "totalEquityMinor": "35000000",
+        "equityPass": true,
+        "mortgageMinor": "65000000",
+        "secondMortgageMinor": "0",
+        "imputedInterestMinor": "3250000",
+        "maintenanceMinor": "1000000",
+        "amortizationMinor": "0",
+        "annualCostsMinor": "4250000",
+        "affordabilityRatioBps": "2361",
+        "tragbar": true
+      },
+      "derivation": [
+        "Mortgage = 1,000,000 - 350,000 = CHF 650,000 <= 2/3 * 1,000,000 (666,666.67) -> 2nd mortgage = 0, amort = 0.",
+        "Interest = 650,000 * 5% = 32,500.00; Maintenance = 10,000.00; Total = CHF 42,500.00.",
+        "Ratio = 42,500 / 180,000 = 23.6111...% -> 2361 bps."
+      ]
+    },
+    {
+      "id": "CH-TRAG-LAW-CASE3-1M-150H-LOW-TOTAL",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ch-sba-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "LAW-SPEC-CASE3"
+      ],
+      "input": {
+        "price": "1000000.00",
+        "hardEquity": "150000.00",
+        "pillar2": "0.00",
+        "grossIncome": "250000.00",
+        "imputedRateBps": "500",
+        "amortYears": "15"
+      },
+      "expected": {
+        "hardEquityPass": true,
+        "totalEquityPass": false,
+        "equityPass": false,
+        "totalEquityShortfallMinor": "5000000",
+        "tragbar": false,
+        "statusCode": "fail"
+      },
+      "derivation": [
+        "Hard equity = 150,000 (15% >= 10%) -> hardEquityPass = true.",
+        "Total equity = 150,000 (15% < 20%) -> totalEquityPass = false, shortfall = CHF 50,000.00.",
+        "equityPass = false -> tragbar = false, statusCode = fail even with high income CHF 250,000."
+      ]
+    },
+    {
+      "id": "CH-TRAG-LAW-CASE4-1M-0H-200PK",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ch-sba-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "LAW-SPEC-CASE4"
+      ],
+      "input": {
+        "price": "1000000.00",
+        "hardEquity": "0.00",
+        "pillar2": "200000.00",
+        "grossIncome": "250000.00",
+        "imputedRateBps": "500",
+        "amortYears": "15"
+      },
+      "expected": {
+        "totalEquityPass": true,
+        "hardEquityPass": false,
+        "equityPass": false,
+        "hardEquityShortfallMinor": "10000000",
+        "pillar2ExceedsTenPct": true,
+        "tragbar": false,
+        "statusCode": "fail",
+        "maxPriceMinor": "0",
+        "bottleneckCode": "hardEquity"
+      },
+      "derivation": [
+        "Total equity = 200,000 (20% >= 20%) -> totalEquityPass = true.",
+        "Hard equity = 0 (< 10% floor of 100,000) -> hardEquityPass = false, shortfall = CHF 100,000.00.",
+        "maxPrice = min(1,000,000, 0 / 0.10, incomeCeiling) = 0 (bottleneck = hardEquity)."
+      ]
+    },
+    {
+      "id": "CH-TRAG-LAW-CASE5-800K-160H-150INC",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ch-sba-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S2",
+        "LAW-SPEC-CASE5"
+      ],
+      "input": {
+        "price": "800000.00",
+        "hardEquity": "160000.00",
+        "pillar2": "0.00",
+        "grossIncome": "150000.00",
+        "imputedRateBps": "500",
+        "amortYears": "15"
+      },
+      "expected": {
+        "equityPass": true,
+        "mortgageMinor": "64000000",
+        "annualCostsMinor": "4711111",
+        "affordabilityRatioBps": "3141",
+        "incomePass": true,
+        "tragbar": true,
+        "statusCode": "pass"
+      },
+      "derivation": [
+        "Equity = 160,000 / 800,000 = 20% hard -> equityPass = true.",
+        "Mortgage = 640,000; 1st = 533,333.33; 2nd = 106,666.67.",
+        "Interest = 32,000.00; Maintenance = 8,000.00; Amort = 106,666.666... / 15 = 7,111.111... -> total = CHF 47,111.11.",
+        "Ratio = 47,111.111... / 150,000 * 100 = 31.4074% -> 31.41% (3141 bps) <= 33.33% -> tragbar = true."
+      ]
+    },
+    {
+      "id": "CH-TRAG-DEFAULT-1M-120H-80PK-180INC",
+      "kind": "historical-regression",
+      "origin": "historical-regression",
+      "ruleVersion": "ch-sba-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "ch-hypothek-trag/tools/verify.mjs"
+      ],
+      "input": {
+        "price": "1000000.00",
+        "hardEquity": "120000.00",
+        "pillar2": "80000.00",
+        "grossIncome": "180000.00",
+        "imputedRateBps": "500",
+        "amortYears": "15"
+      },
+      "expected": {
+        "totalEquityMinor": "20000000",
+        "hardEquityRatioBps": "1200",
+        "pillar2RatioBps": "800",
+        "annualCostsMinor": "5888889",
+        "affordabilityRatioBps": "3272",
+        "tragbar": true,
+        "statusCode": "pass",
+        "maxPriceMinor": "100000000",
+        "incomeCeilingMinor": "101300000",
+        "bottleneckCode": "totalEquity"
+      },
+      "derivation": [
+        "Baseline default: 120k hard (12%) + 80k PK (8%) = 200k total (20%), income 180k.",
+        "maxByHard = 1,200,000, maxByTotal = 1,000,000, incomeCeiling = floor((180k*150k + 200k*52.5k) / 37k / 1000)*1000 = 1,013,000.",
+        "Bottleneck is totalEquity -> maxPrice = CHF 1,000,000.00."
+      ]
+    },
+    {
+      "id": "CH-TRAG-EXACT-ONE-THIRD-40K-120K",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ch-sba-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S2",
+        "SBA-R274-BOUNDARY"
+      ],
+      "input": {
+        "price": "1000000.00",
+        "hardEquity": "400000.00",
+        "pillar2": "0.00",
+        "grossIncome": "120000.00",
+        "imputedRateBps": "500",
+        "amortYears": "15"
+      },
+      "expected": {
+        "mortgageMinor": "60000000",
+        "secondMortgageMinor": "0",
+        "annualCostsMinor": "4000000",
+        "affordabilityRatioBps": "3333",
+        "incomePass": true,
+        "comfortPass": false,
+        "tragbar": true,
+        "statusCode": "near",
+        "requiredGrossIncomeMinor": "12000000",
+        "incomeShortfallChfMinor": "0"
+      },
+      "derivation": [
+        "Mortgage = 600,000 (60% LTV <= 2/3) -> 0 amort. Interest = 30,000 + Maint 10,000 = CHF 40,000.00 exact.",
+        "Gross income = CHF 120,000.00 -> cost * 3 = 120,000 === grossIncome -> exact 1/3 boundary passes (incomePass=true).",
+        "Ratio = 33.33% > 33.00% comfort ceiling -> comfortPass=false, statusCode=near."
+      ]
+    },
+    {
+      "id": "CH-TRAG-PK-EXCEEDS-10PCT-VALID-WARN",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ch-sba-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "KNOWLEDGE-CH"
+      ],
+      "input": {
+        "price": "1000000.00",
+        "hardEquity": "120000.00",
+        "pillar2": "150000.00",
+        "grossIncome": "200000.00",
+        "imputedRateBps": "500",
+        "amortYears": "15"
+      },
+      "expected": {
+        "hardEquityPass": true,
+        "totalEquityPass": true,
+        "equityPass": true,
+        "pillar2ExceedsTenPct": true,
+        "mortgageMinor": "73000000",
+        "annualCostsMinor": "5072222",
+        "statusCode": "pass"
+      },
+      "derivation": [
+        "Hard equity = 12% (>= 10%), Pillar 2 = 15% (> 10% triggers advisory warning, still valid).",
+        "Mortgage = 730,000; 2nd = 730,000 - 666,666.666... = 63,333.333...",
+        "Interest = 36,500 + Maint 10,000 + Amort 63,333.333.../15 (4,222.222...) = CHF 50,722.22."
+      ]
+    },
+    {
+      "id": "CH-TRAG-NEAR-33PCT-CEILING",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ch-sba-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S2"
+      ],
+      "input": {
+        "price": "1000000.00",
+        "hardEquity": "120000.00",
+        "pillar2": "80000.00",
+        "grossIncome": "177000.00",
+        "imputedRateBps": "500",
+        "amortYears": "15"
+      },
+      "expected": {
+        "annualCostsMinor": "5888889",
+        "affordabilityRatioBps": "3327",
+        "incomePass": true,
+        "comfortPass": false,
+        "statusCode": "near"
+      },
+      "derivation": [
+        "58,888.888... / 177,000 = 33.2706% -> between 33.00% comfort ceiling and 33.33% hard cap -> statusCode = near."
+      ]
+    },
+    {
+      "id": "CH-TRAG-ALT-45PCT-10YR-AMORT",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ch-sba-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "ch-hypothek-trag/calc.js"
+      ],
+      "input": {
+        "price": "1000000.00",
+        "hardEquity": "120000.00",
+        "pillar2": "80000.00",
+        "grossIncome": "180000.00",
+        "imputedRateBps": "450",
+        "amortYears": "10"
+      },
+      "expected": {
+        "imputedInterestMinor": "3600000",
+        "maintenanceMinor": "1000000",
+        "amortizationMinor": "1333333",
+        "annualCostsMinor": "5933333",
+        "affordabilityRatioBps": "3296",
+        "statusCode": "pass"
+      },
+      "derivation": [
+        "Interest = 800,000 * 4.5% = 36,000.00; Maintenance = 10,000.00.",
+        "2nd mortgage = 133,333.333... / 10 yrs = 13,333.33.",
+        "Total = 59,333.333... -> CHF 59,333.33; Ratio = 59,333.333... / 180,000 = 32.9630% -> 3296 bps."
+      ]
+    },
+    {
+      "id": "CH-TRAG-REGIME1-ALL-CASH-LOW-INCOME",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ch-sba-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S2"
+      ],
+      "input": {
+        "price": "1000000.00",
+        "hardEquity": "1200000.00",
+        "pillar2": "0.00",
+        "grossIncome": "25000.00",
+        "imputedRateBps": "500",
+        "amortYears": "15"
+      },
+      "expected": {
+        "mortgageMinor": "0",
+        "imputedInterestMinor": "0",
+        "maintenanceMinor": "1000000",
+        "amortizationMinor": "0",
+        "annualCostsMinor": "1000000",
+        "incomePass": false,
+        "incomeCeilingMinor": "83300000",
+        "maxPriceMinor": "83300000",
+        "bottleneckCode": "income"
+      },
+      "derivation": [
+        "Equity > Price -> mortgage = 0, only 1% maintenance applies (CHF 10,000.00/yr).",
+        "Max allowed cost = 25,000 / 3 = 8,333.333... -> Regime 1 max price = 833,333.33 -> floored to 1k CHF = 833,000.00."
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "CH-TRAG-AMOUNT-001: Unsigned CHF up to 20,000,000.00 with 2 decimal Rappen, Swiss apostrophe and space grouping",
+      "digits": 2,
+      "decimal": ".",
+      "group": "'",
+      "allowGrouping": true,
+      "allowSpaceGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "2000000000",
+      "grouped": [
+        "1'000'000.00",
+        100000000
+      ],
+      "extra": [
+        [
+          "1 000 000.00",
+          100000000
+        ],
+        [
+          "1'000.50",
+          100050
+        ],
+        [
+          "1,000.50",
+          null
+        ],
+        [
+          "1'00.00",
+          null
+        ],
+        [
+          "-100",
+          null
+        ],
+        [
+          "20000000.00",
+          2000000000
+        ],
+        [
+          "20000000.01",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "priceField": {
+        "basis": "CH-TRAG-FIELD-PRICE-001: Invalid or out-of-range purchase price retracts annualCostsMinor and recovers cleanly",
+        "field": "price",
+        "outputId": "annualCostsMinor",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "1000000.00",
+          5888889
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "99999.99",
+            null
+          ],
+          [
+            "20000000.01",
+            null
+          ],
+          [
+            "1'00",
+            null
+          ],
+          [
+            "1000000.00",
+            5888889
+          ]
+        ]
+      },
+      "incomeField": {
+        "basis": "CH-TRAG-FIELD-INCOME-001: Zero or sub-minimum gross income retracts affordabilityRatioBps instead of dividing by zero",
+        "field": "grossIncome",
+        "outputId": "affordabilityRatioBps",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "180000.00",
+          3272
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "-50000",
+            null
+          ],
+          [
+            "19999.99",
+            null
+          ],
+          [
+            "180000.00",
+            3272
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "hardEquity10PctCliff": {
+        "basis": "CH-TRAG-BOUNDARY-HARD10: SBA 10% non-2nd-pillar hard equity floor at CHF 1,000,000 price",
+        "field": "hardEquity",
+        "outputId": "hardEquityPass",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "price": "1000000.00",
+            "hardEquity": "99999.99",
+            "pillar2": "200000.00"
+          },
+          false
+        ],
+        "at": [
+          {
+            "price": "1000000.00",
+            "hardEquity": "100000.00",
+            "pillar2": "100000.00"
+          },
+          true
+        ],
+        "after": [
+          {
+            "price": "1000000.00",
+            "hardEquity": "100000.01",
+            "pillar2": "100000.00"
+          },
+          true
+        ]
+      },
+      "totalEquity20PctCliff": {
+        "basis": "CH-TRAG-BOUNDARY-TOTAL20: Bank 20% total equity benchmark at CHF 1,000,000 price",
+        "field": "pillar2",
+        "outputId": "totalEquityPass",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "price": "1000000.00",
+            "hardEquity": "120000.00",
+            "pillar2": "79999.99"
+          },
+          false
+        ],
+        "at": [
+          {
+            "price": "1000000.00",
+            "hardEquity": "120000.00",
+            "pillar2": "80000.00"
+          },
+          true
+        ],
+        "after": [
+          {
+            "price": "1000000.00",
+            "hardEquity": "120000.00",
+            "pillar2": "80000.01"
+          },
+          true
+        ]
+      },
+      "oneThirdAffordabilityCap": {
+        "basis": "CH-TRAG-BOUNDARY-ONE-THIRD: Exact 1/3 gross income Tragbarkeit boundary (CHF 40,000 cost vs CHF 120,000 income)",
+        "field": "grossIncome",
+        "outputId": "incomePass",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "price": "1000000.00",
+            "hardEquity": "400000.00",
+            "pillar2": "0.00",
+            "grossIncome": "119999.99"
+          },
+          false
+        ],
+        "at": [
+          {
+            "price": "1000000.00",
+            "hardEquity": "400000.00",
+            "pillar2": "0.00",
+            "grossIncome": "120000.00"
+          },
+          true
+        ],
+        "after": [
+          {
+            "price": "1000000.00",
+            "hardEquity": "400000.00",
+            "pillar2": "0.00",
+            "grossIncome": "120000.01"
+          },
+          true
+        ]
+      }
+    }
+  }
+}

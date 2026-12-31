@@ -1,6 +1,6 @@
 # ch-hypothek-trag 專案知識庫
 
-> 最後壓縮日期：2026-12-27
+> 最後壓縮日期：2027-01-01
 > 本檔為 `ch-hypothek-trag` 專案專屬知識（純標準 Markdown、隨專案 Git 保存；壓縮後建議 ≤ 150 行）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
@@ -30,6 +30,9 @@
 ### 關鍵決策
 - `2026-12-27`｜雙向計算最高可負擔房價｜除驗證目標房價外，`calc.js` 以二分搜尋同步算出當前現金、PK 與年收下「最高可負擔房價」並指出瓶頸（年收 / 10% 硬自備款 / 20% 總自備款），大幅提升實用價值。
 - `2026-12-27`｜R053 雙導流配置｜因具備完整試算結果與對比分享動機，`#share` 置於主頁結果區，作品主頁 `#moreApps` 嚴格僅置於「？」彈窗底部 `#feedback` 旁。
+
+- `2027-01-01`｜A 軌 `calculator-kit` 單一引擎與精確有理數修正｜以 `tools/calculator-kit/descriptor.json` 搭配 `calc-kit.js` 執行精確 `BigInt` Rappen/bps 計算，`calc.js` 保留 `TragCalc` 相容轉接層與 `LAW_META`（`reviewDue: 2027-01-15`）。在 2,500 組三方對拍中抓出並修正舊版 IEEE-754 浮點瑕疵（106 組 `Math.ceil(cost/(1/3))` 多算 +1 CHF、9 組二分搜尋 `maxPrice` 少算 1k CHF、30 組半進位平手誤差），無任何布林翻轉或退步；`rulesNote` 亦已明確區分 SBVg 2025-01-01 法定最低規範與 FINMA Guidance 02/2025 銀行示例模型假設。
+- `2027-01-01`｜`descriptor.json` 欄位單位踩坑｜`calculator-kit` 編譯時 `inputs[].min`/`max` 使用 **minor unit**（例如 `"10000000"` = CHF 100,000.00），但 `inputs[].default` 經 `parseFieldInput` 解析，必須寫成 **major-unit 十進位字串**（`"1000000.00"`）；另外離線白名單正則 `/(?:href|src)\s*=/i` 會誤抓名為 `src` 的區域變數賦值，寫 `calc.js` 時避開 `src =`。
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 

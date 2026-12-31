@@ -86,6 +86,51 @@ test('Swiss Tragbarkeit calculation engine accuracy and boundary cases', () => {
   assert.equal(lowIncome.incomePass, false);
   assert.equal(lowIncome.status, 'fail');
   assert.ok(lowIncome.incomeShortfall > 25000);
+
+  // Exact IEEE-754 ceil correction (legacy Math.ceil float produced 65391 instead of exact 65390)
+  const exactCeil = calc.evaluateMortgage({
+    price: 450000, hardEquity: 115000, pillar2: 1000, grossIncome: 210000, imputedRate: 0.045, amortYears: 15
+  });
+  assert.equal(exactCeil.requiredGrossIncome, 65390);
+
+  // Exact 1/3 boundary (40,000 / 120,000 = 1/3) passes income check but flags near (> 33.0%)
+  const exactThird = calc.evaluateMortgage({
+    price: 1000000, hardEquity: 400000, pillar2: 0, grossIncome: 120000, imputedRate: 0.05, amortYears: 15
+  });
+  assert.equal(exactThird.totalAnnualCost, 40000);
+  assert.equal(exactThird.incomePass, true);
+  assert.equal(exactThird.comfortPass, false);
+  assert.equal(exactThird.status, 'near');
+
+  // Strict engine retracts invalid/zero income instead of dividing by zero
+  const strictZero = calc.evaluateStrict({
+    price: '1000000.00', hardEquity: '120000.00', pillar2: '80000.00',
+    grossIncome: '0', imputedRateBps: '500', amortYears: '15'
+  });
+  assert.equal(strictZero.actionsAllowed, false);
+  assert.equal(strictZero.snapshot, null);
+
+  // LAW_META & Europe/Zurich reviewDue reminder check (R130/R196)
+  assert.equal(calc.LAW_META.region, 'CH');
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-15');
+  assert.equal(calc.checkReviewDue(new Date('2027-01-14T12:00:00Z')).due, false);
+  assert.equal(calc.checkReviewDue(new Date('2027-01-16T12:00:00Z')).due, true);
+
+  // Lossless v1 <-> v2 migration & rollback projection round-trip
+  const origV1 = { schemaVersion: 1, price: 1250000, hardEquity: 180000, pillar2: 95000, grossIncome: 215000, imputedRate: 0.045, amortYears: 10 };
+  const v2 = calc.migrateV1ToV2(origV1);
+  assert.equal(calc.isValidStateV2(v2), true);
+  const back = calc.projectV2ToV1(v2);
+  assert.equal(back.lossless, true);
+  assert.deepEqual(back.v1State, origV1);
+});
+
+test('rulesNote distinguishes SBA minimum self-regulation from common bank assumptions', () => {
+  for (const lang of ['en', 'de']) {
+    assert.match(messages[lang].rulesNote, /2025/);
+    assert.match(messages[lang].rulesNote, /02\/2025/);
+    assert.match(messages[lang].rulesNote, /0[.,]8\s*%/);
+  }
 });
 
 test('one portable file with same version, license, and exact external link whitelist', () => {

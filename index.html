@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-region="CH" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -39,10 +41,11 @@
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+
+    <div id="lawReviewBanner" class="review-banner" role="status" hidden></div>
 
     <section class="card hero-card" aria-live="polite">
       <div class="hero-head">
@@ -68,6 +71,7 @@
           <span class="muted" data-text="maxPriceLabel">Max. price for your finances</span>
           <strong id="maxPriceValue" class="num accent-text" dir="ltr">CHF 1'000'000</strong>
           <small id="maxPriceBottleneck" class="muted"></small>
+          <button id="applyMaxBtn" type="button" class="chip-action" data-text="applyMaxPrice" hidden>Use max price</button>
         </div>
       </div>
     </section>
@@ -80,7 +84,8 @@
           <input id="price" type="number" inputmode="numeric" min="100000" max="20000000" step="10000" value="1000000">
           <button id="priceUp" type="button" aria-label="+25,000">+25k</button>
         </div>
-        <input id="priceRange" type="range" min="300000" max="3000000" step="25000" value="1000000" aria-label="Purchase price slider">
+        <input id="priceRange" type="range" min="100000" max="3000000" step="25000" value="1000000" aria-label="Purchase price slider">
+        <small class="muted range-hint" data-text="priceRangeHint">Range CHF 100'000 – 20'000'000 · step CHF 25'000</small>
       </div>
 
       <div class="num-grid">
@@ -114,7 +119,8 @@
           <input id="income" type="number" inputmode="numeric" min="20000" max="5000000" step="5000" value="180000">
           <button id="incomeUp" type="button" aria-label="+5,000">+5k</button>
         </div>
-        <input id="incomeRange" type="range" min="60000" max="500000" step="5000" value="180000" aria-label="Gross annual income slider">
+        <input id="incomeRange" type="range" min="20000" max="500000" step="5000" value="180000" aria-label="Gross annual income slider">
+        <small class="muted range-hint" data-text="incomeRangeHint">Range CHF 20'000 – 5'000'000 · step CHF 5'000</small>
       </div>
     </section>
 
@@ -169,6 +175,7 @@
       <h2 id="guide" data-text="help">Help &amp; Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
 
     <section class="help-section">
       <h3 data-text="rulesHeading">Underwriting Assumptions (2025–2026)</h3>

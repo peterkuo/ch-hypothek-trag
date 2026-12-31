@@ -1,28 +1,29 @@
 'use strict';
 
 const el = id => document.getElementById(id);
-const storageKey = 'ch-hypothek-trag.language';
-const stateKey = 'ch-hypothek-trag.state.v1';
+const {
+  LAW_META,
+  STORAGE_KEYS,
+  LIMITS,
+  DEFAULTS,
+  checkReviewDue,
+  normalizeConfig,
+  evaluateMortgage
+} = TragCalc;
+
+const storageKey = STORAGE_KEYS.language;
+const stateKey = STORAGE_KEYS.stateV1;
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
 const toastText = el('toastText');
 const undoBtn = el('undoBtn');
 
-const { normalizeConfig, evaluateMortgage } = TragCalc;
-
-const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
-  price: 1000000,
-  hardEquity: 120000,
-  pillar2: 80000,
-  grossIncome: 180000,
-  imputedRate: 0.05,
-  amortYears: 15
-});
+const DEFAULT_STATE = DEFAULTS;
 
 let state = loadState();
 let lastUndoSnapshot = null;
+let lastMaxAffordablePrice = null;
 let toastTimer = 0;
 
 function showToast(message, options = {}) {
@@ -96,6 +97,19 @@ function formatPct(ratio, code) {
   return code === 'de' ? val.replace('.', ',') + ' %' : val + '%';
 }
 
+function updateLawReviewBanner(code) {
+  const banner = el('lawReviewBanner');
+  if (!banner) return;
+  const notice = checkReviewDue(new Date());
+  if (notice && notice.due) {
+    banner.textContent = messages[code].reviewDueNotice.replace('{due}', LAW_META.reviewDue);
+    banner.hidden = false;
+  } else {
+    banner.hidden = true;
+    banner.textContent = '';
+  }
+}
+
 function translate() {
   const code = currentLang();
   const t = messages[code];
@@ -121,6 +135,7 @@ function translate() {
     const params = new URLSearchParams({ app: 'ch-hypothek-trag', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  updateLawReviewBanner(code);
   render();
 }
 
@@ -134,6 +149,12 @@ language.onchange = () => {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
     history.replaceState(null, '', url);
+  }
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  if (undoBtn) undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
   }
   translate();
 };
@@ -250,6 +271,23 @@ function renderGauge(res, code) {
   svg.replaceChildren(...nodes);
 }
 
+// Use the existing input domain. Anchor the native step grid at the accepted
+// amount so a keyboard step and its reverse preserve any offset (CH-HYPOTHEK-TRAG-P1-001).
+function syncAmountRange(range, input, value) {
+  if (!range || !input) return;
+  const low = Number(input.min);
+  const high = Number(input.max);
+  const step = Number(range.step);
+  const valid = Number.isFinite(value) && value >= low && value <= high;
+  range.disabled = !valid;
+  if (!valid) return;
+  const below = Math.floor((value - low) / step + 1e-8);
+  const above = Math.floor((high - value) / step + 1e-8);
+  range.min = String(Number((value - below * step).toFixed(8)));
+  range.max = String(Number((value + above * step).toFixed(8)));
+  range.value = String(value);
+}
+
 function render() {
   const code = currentLang();
   const t = messages[code];
@@ -279,6 +317,7 @@ function render() {
     gapEl.textContent = (code === 'de' ? 'Reserve: +' : 'Buffer: +') + formatChf(headroom);
   }
 
+  lastMaxAffordablePrice = res.maxAffordable.maxPrice;
   el('maxPriceValue').textContent = formatChf(res.maxAffordable.maxPrice);
   const bottleneckMap = {
     income: t.bottleneckIncome,
@@ -286,6 +325,14 @@ function render() {
     totalEquity: t.bottleneckEquity
   };
   el('maxPriceBottleneck').textContent = bottleneckMap[res.maxAffordable.bottleneck];
+
+  const applyMaxBtn = el('applyMaxBtn');
+  if (applyMaxBtn) {
+    const canApply = res.maxAffordable.maxPrice >= LIMITS.priceMin &&
+      res.maxAffordable.maxPrice <= LIMITS.priceMax &&
+      res.maxAffordable.maxPrice !== state.price;
+    applyMaxBtn.hidden = !canApply;
+  }
 
   // Equity hints & validation banner
   const hardPctStr = (res.hardEquityRatio * 100).toFixed(1);
@@ -336,8 +383,8 @@ function render() {
   syncField('hardEquity', state.hardEquity);
   syncField('pillar2', state.pillar2);
   syncField('income', state.grossIncome);
-  el('priceRange').value = String(Math.min(3000000, Math.max(300000, state.price)));
-  el('incomeRange').value = String(Math.min(500000, Math.max(60000, state.grossIncome)));
+  syncAmountRange(el('priceRange'), el('price'), state.price);
+  syncAmountRange(el('incomeRange'), el('income'), state.grossIncome);
 
   // Help dialog toggle buttons
   for (const btn of document.querySelectorAll('[data-rate]')) {
@@ -356,43 +403,70 @@ function updateState(patch) {
   render();
 }
 
+function handleNumericBlur(inputId, stateKeyName, min, max) {
+  const node = el(inputId);
+  const raw = node.value.trim();
+  const parsed = Number(raw);
+  const outOfBounds = raw === '' || !Number.isFinite(parsed) || parsed < min || parsed > max;
+  if (outOfBounds) {
+    const t = messages[currentLang()];
+    showToast(
+      t.inputClampedHint
+        .replace('{min}', formatChf(min))
+        .replace('{max}', formatChf(max)),
+      { durationMs: 2400 }
+    );
+  }
+  node.value = String(state[stateKeyName]);
+}
+
 // Price events
 el('priceDown').onclick = () => updateState({ price: state.price - 25000 });
 el('priceUp').onclick = () => updateState({ price: state.price + 25000 });
 el('price').oninput = () => {
   const v = Number(el('price').value);
-  if (Number.isFinite(v) && v >= 100000) updateState({ price: v });
+  if (Number.isFinite(v) && v >= LIMITS.priceMin && v <= LIMITS.priceMax) updateState({ price: v });
 };
-el('price').onblur = () => { el('price').value = String(state.price); };
+el('price').onblur = () => handleNumericBlur('price', 'price', LIMITS.priceMin, LIMITS.priceMax);
 el('priceRange').oninput = () => updateState({ price: Number(el('priceRange').value) });
 
 // Hard equity events
-el('hardDown').onclick = () => updateState({ hardEquity: Math.max(0, state.hardEquity - 10000) });
+el('hardDown').onclick = () => updateState({ hardEquity: Math.max(LIMITS.equityMin, state.hardEquity - 10000) });
 el('hardUp').onclick = () => updateState({ hardEquity: state.hardEquity + 10000 });
 el('hardEquity').oninput = () => {
   const v = Number(el('hardEquity').value);
-  if (Number.isFinite(v) && v >= 0) updateState({ hardEquity: v });
+  if (Number.isFinite(v) && v >= LIMITS.equityMin && v <= LIMITS.equityMax) updateState({ hardEquity: v });
 };
-el('hardEquity').onblur = () => { el('hardEquity').value = String(state.hardEquity); };
+el('hardEquity').onblur = () => handleNumericBlur('hardEquity', 'hardEquity', LIMITS.equityMin, LIMITS.equityMax);
 
 // Pillar 2 events
-el('pkDown').onclick = () => updateState({ pillar2: Math.max(0, state.pillar2 - 10000) });
+el('pkDown').onclick = () => updateState({ pillar2: Math.max(LIMITS.equityMin, state.pillar2 - 10000) });
 el('pkUp').onclick = () => updateState({ pillar2: state.pillar2 + 10000 });
 el('pillar2').oninput = () => {
   const v = Number(el('pillar2').value);
-  if (Number.isFinite(v) && v >= 0) updateState({ pillar2: v });
+  if (Number.isFinite(v) && v >= LIMITS.equityMin && v <= LIMITS.equityMax) updateState({ pillar2: v });
 };
-el('pillar2').onblur = () => { el('pillar2').value = String(state.pillar2); };
+el('pillar2').onblur = () => handleNumericBlur('pillar2', 'pillar2', LIMITS.equityMin, LIMITS.equityMax);
 
 // Gross income events
-el('incomeDown').onclick = () => updateState({ grossIncome: Math.max(20000, state.grossIncome - 5000) });
+el('incomeDown').onclick = () => updateState({ grossIncome: Math.max(LIMITS.incomeMin, state.grossIncome - 5000) });
 el('incomeUp').onclick = () => updateState({ grossIncome: state.grossIncome + 5000 });
 el('income').oninput = () => {
   const v = Number(el('income').value);
-  if (Number.isFinite(v) && v >= 20000) updateState({ grossIncome: v });
+  if (Number.isFinite(v) && v >= LIMITS.incomeMin && v <= LIMITS.incomeMax) updateState({ grossIncome: v });
 };
-el('income').onblur = () => { el('income').value = String(state.grossIncome); };
+el('income').onblur = () => handleNumericBlur('income', 'grossIncome', LIMITS.incomeMin, LIMITS.incomeMax);
 el('incomeRange').oninput = () => updateState({ grossIncome: Number(el('incomeRange').value) });
+
+// Max affordable price shortcut
+const applyMaxBtn = el('applyMaxBtn');
+if (applyMaxBtn) {
+  applyMaxBtn.onclick = () => {
+    if (Number.isFinite(lastMaxAffordablePrice) && lastMaxAffordablePrice >= LIMITS.priceMin) {
+      updateState({ price: lastMaxAffordablePrice });
+    }
+  };
+}
 
 // Underwriting toggles in Help dialog
 for (const btn of document.querySelectorAll('[data-rate]')) {
