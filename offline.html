@@ -818,6 +818,7 @@ dialog #language { min-height: 44px; max-width: 100%; margin-block: 8px; }
     <p data-text="fixedVersion"></p>
 
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
@@ -852,7 +853,7 @@ SOFTWARE.</pre></details>
     <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -947,7 +948,8 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "summaryTemplate": "CH Mortgage Tragbarkeit ({status})\nPrice: CHF {price} · Equity: CHF {equity} ({eqPct}%: {hardPct}% hard + {pkPct}% Pillar 2)\nMortgage: CHF {mortgage} ({ltv}% LTV) · Income: CHF {income}/yr\nTragbarkeit: {ratio}% (Cost CHF {cost}/yr = Interest {int} + Maint. {maint} + Amort. {amort})"
+    "summaryTemplate": "CH Mortgage Tragbarkeit ({status})\nPrice: CHF {price} · Equity: CHF {equity} ({eqPct}%: {hardPct}% hard + {pkPct}% Pillar 2)\nMortgage: CHF {mortgage} ({ltv}% LTV) · Income: CHF {income}/yr\nTragbarkeit: {ratio}% (Cost CHF {cost}/yr = Interest {int} + Maint. {maint} + Amort. {amort})",
+    "shareApp": "Share this app"
   },
   "de": {
     "name": "Deutsch",
@@ -1036,7 +1038,8 @@ const messages = {
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
     "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
-    "summaryTemplate": "CH Hypothek Tragbarkeit ({status})\nKaufpreis: CHF {price} · Eigenkapital: CHF {equity} ({eqPct}%: {hardPct}% hart + {pkPct}% PK)\nHypothek: CHF {mortgage} ({ltv}% Bel.) · Einkommen: CHF {income}/J.\nTragbarkeit: {ratio}% (Kosten CHF {cost}/J. = Zins {int} + Unterhalt {maint} + Amort. {amort})"
+    "summaryTemplate": "CH Hypothek Tragbarkeit ({status})\nKaufpreis: CHF {price} · Eigenkapital: CHF {equity} ({eqPct}%: {hardPct}% hart + {pkPct}% PK)\nHypothek: CHF {mortgage} ({ltv}% Bel.) · Einkommen: CHF {income}/J.\nTragbarkeit: {ratio}% (Kosten CHF {cost}/J. = Zins {int} + Unterhalt {maint} + Amort. {amort})",
+    "shareApp": "Diese App teilen"
   }
 };
 
@@ -9199,6 +9202,20 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
+})();
 </script>
 </body>
 </html>

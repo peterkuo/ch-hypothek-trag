@@ -90,7 +90,8 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "summaryTemplate": "CH Mortgage Tragbarkeit ({status})\nPrice: CHF {price} · Equity: CHF {equity} ({eqPct}%: {hardPct}% hard + {pkPct}% Pillar 2)\nMortgage: CHF {mortgage} ({ltv}% LTV) · Income: CHF {income}/yr\nTragbarkeit: {ratio}% (Cost CHF {cost}/yr = Interest {int} + Maint. {maint} + Amort. {amort})"
+    "summaryTemplate": "CH Mortgage Tragbarkeit ({status})\nPrice: CHF {price} · Equity: CHF {equity} ({eqPct}%: {hardPct}% hard + {pkPct}% Pillar 2)\nMortgage: CHF {mortgage} ({ltv}% LTV) · Income: CHF {income}/yr\nTragbarkeit: {ratio}% (Cost CHF {cost}/yr = Interest {int} + Maint. {maint} + Amort. {amort})",
+    "shareApp": "Share this app"
   },
   "de": {
     "name": "Deutsch",
@@ -179,7 +180,8 @@ const messages = {
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
     "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
-    "summaryTemplate": "CH Hypothek Tragbarkeit ({status})\nKaufpreis: CHF {price} · Eigenkapital: CHF {equity} ({eqPct}%: {hardPct}% hart + {pkPct}% PK)\nHypothek: CHF {mortgage} ({ltv}% Bel.) · Einkommen: CHF {income}/J.\nTragbarkeit: {ratio}% (Kosten CHF {cost}/J. = Zins {int} + Unterhalt {maint} + Amort. {amort})"
+    "summaryTemplate": "CH Hypothek Tragbarkeit ({status})\nKaufpreis: CHF {price} · Eigenkapital: CHF {equity} ({eqPct}%: {hardPct}% hart + {pkPct}% PK)\nHypothek: CHF {mortgage} ({ltv}% Bel.) · Einkommen: CHF {income}/J.\nTragbarkeit: {ratio}% (Kosten CHF {cost}/J. = Zins {int} + Unterhalt {maint} + Amort. {amort})",
+    "shareApp": "Diese App teilen"
   }
 };
 
